@@ -6,7 +6,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   PieChart,
   Pie,
   Cell,
@@ -17,7 +16,7 @@ import {
   Area
 } from 'recharts';
 import { TrendingUp, AlertTriangle, Shield, Target, Activity, DollarSign } from 'lucide-react';
-import { useTrace } from '../context/TraceContext';
+import { useTrace } from '../context/useTrace';
 
 const RiskAnalytics: React.FC = () => {
   const { currentTrace } = useTrace();
@@ -91,7 +90,7 @@ const RiskAnalytics: React.FC = () => {
     },
     {
       title: 'Volume Analyzed',
-      value: '₿847K',
+      value: 'Ξ847K',
       change: '+22.8%',
       trend: 'up',
       icon: DollarSign,
@@ -116,7 +115,7 @@ const RiskAnalytics: React.FC = () => {
             Risk Analytics Dashboard
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Comprehensive analysis of Bitcoin transaction patterns, risk distributions, and security metrics.
+            Comprehensive analysis of Ethereum transaction patterns, risk distributions, and security metrics.
           </p>
         </div>
 
@@ -158,7 +157,7 @@ const RiskAnalytics: React.FC = () => {
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : 0}%`}
                   outerRadius={100}
                   fill="#8884d8"
                   dataKey="value"
@@ -197,7 +196,7 @@ const RiskAnalytics: React.FC = () => {
                   stroke="#3B82F6"
                   fill="#3B82F6"
                   fillOpacity={0.6}
-                  name="Total Volume (BTC)"
+                  name="Total Volume (ETH)"
                 />
                 <Area
                   type="monotone"
@@ -206,7 +205,7 @@ const RiskAnalytics: React.FC = () => {
                   stroke="#EF4444"
                   fill="#EF4444"
                   fillOpacity={0.8}
-                  name="Suspicious Volume (BTC)"
+                  name="Suspicious Volume (ETH)"
                 />
               </AreaChart>
             </ResponsiveContainer>

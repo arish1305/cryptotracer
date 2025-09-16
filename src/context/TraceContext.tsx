@@ -1,40 +1,14 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useState, useRef, ReactNode } from 'react';
+import { Transaction, WalletTrace, TraceContextType } from './types';
 
-export interface Transaction {
-  hash: string;
-  amount: number;
-  timestamp: number;
-  from: string[];
-  to: string[];
-  riskScore: number;
-  riskFactors: string[];
-}
-
-export interface WalletTrace {
-  address: string;
-  balance: number;
-  totalTransactions: number;
-  riskScore: number;
-  riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
-  transactions: Transaction[];
-  analysisDate: number;
-  flags: string[];
-}
-
-interface TraceContextType {
-  currentTrace: WalletTrace | null;
-  isLoading: boolean;
-  traceWallet: (address: string) => Promise<void>;
-  clearTrace: () => void;
-}
-
-const TraceContext = createContext<TraceContextType | undefined>(undefined);
+export const TraceContext = createContext<TraceContextType | undefined>(undefined);
 
 export const TraceProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentTrace, setCurrentTrace] = useState<WalletTrace | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const wsRef = useRef<WebSocket | null>(null);
 
-  const generateMockTransaction = (index: number): Transaction => {
+  const generateMockTransaction = (): Transaction => {
     const riskFactors = [
       'High-frequency trading',
       'Mixer service interaction',
@@ -47,11 +21,11 @@ export const TraceProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     ];
 
     const addresses = [
-      '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
-      '3Cbq7aT1tY8kMxWLbitaG7yT6bPbKChq64',
-      'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-      '1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2',
-      '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy'
+      '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+      '0x8ba1f109551bD432803012645261713c1A61CB616',
+      '0x1f9090aaE28b8a3dCeaDf281B0F12828e676c326',
+      '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+      '0x8ba1f109551bD432803012645261713c1A61CB616'
     ];
 
     const riskScore = Math.random() * 100;
@@ -60,11 +34,11 @@ export const TraceProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       .slice(0, Math.floor(Math.random() * 3) + 1);
 
     return {
-      hash: `${Math.random().toString(36).substring(2, 15)}${Math.random().toString(36).substring(2, 15)}`,
-      amount: parseFloat((Math.random() * 10).toFixed(8)),
+      hash: `0x${Math.random().toString(16).substring(2, 66)}`,
+      amount: (Math.random() * 10).toFixed(6),
       timestamp: Date.now() - (Math.random() * 30 * 24 * 60 * 60 * 1000),
-      from: [addresses[Math.floor(Math.random() * addresses.length)]],
-      to: [addresses[Math.floor(Math.random() * addresses.length)]],
+      from: addresses[Math.floor(Math.random() * addresses.length)],
+      to: addresses[Math.floor(Math.random() * addresses.length)],
       riskScore: parseFloat(riskScore.toFixed(2)),
       riskFactors: selectedFactors
     };
@@ -72,45 +46,120 @@ export const TraceProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const traceWallet = async (address: string): Promise<void> => {
     setIsLoading(true);
-    
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
 
-    const transactions = Array.from({ length: 15 }, (_, i) => generateMockTransaction(i));
-    const avgRiskScore = transactions.reduce((sum, tx) => sum + tx.riskScore, 0) / transactions.length;
-    
-    let riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
-    if (avgRiskScore < 25) riskLevel = 'Low';
-    else if (avgRiskScore < 50) riskLevel = 'Medium';
-    else if (avgRiskScore < 75) riskLevel = 'High';
-    else riskLevel = 'Critical';
+    let apiSuccess = false;
 
-    const flags = [];
-    if (avgRiskScore > 60) flags.push('Suspicious transaction patterns detected');
-    if (transactions.some(tx => tx.riskFactors.includes('Mixer service interaction'))) {
-      flags.push('Interaction with mixing services');
+    try {
+      const response = await fetch(`http://localhost:8000/api/track/${address}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch wallet data');
+      }
+      const data = await response.json();
+
+      const walletTrace: WalletTrace = {
+        address: data.address,
+        balance: data.balance,
+        totalTransactions: data.totalTransactions,
+        riskScore: data.riskScore,
+        riskLevel: data.riskLevel,
+        transactions: data.transactions || [],
+        analysisDate: Date.now(),
+        flags: data.riskFlags
+      };
+
+      setCurrentTrace(walletTrace);
+      apiSuccess = true;
+    } catch (error) {
+      console.error('Error tracing wallet:', error);
+      // Fallback to mock data for development
+      const transactions = Array.from({ length: 15 }, () => generateMockTransaction());
+      const avgRiskScore = transactions.reduce((sum, tx) => sum + tx.riskScore, 0) / transactions.length;
+
+      let riskLevel: 'Low' | 'Medium' | 'High' | 'Critical';
+      if (avgRiskScore < 25) riskLevel = 'Low';
+      else if (avgRiskScore < 50) riskLevel = 'Medium';
+      else if (avgRiskScore < 75) riskLevel = 'High';
+      else riskLevel = 'Critical';
+
+      const flags = [];
+      if (avgRiskScore > 60) flags.push('Suspicious transaction patterns detected');
+      if (transactions.some(tx => tx.riskFactors.includes('Mixer service interaction'))) {
+        flags.push('Interaction with mixing services');
+      }
+      if (transactions.some(tx => parseFloat(tx.amount) > 5)) {
+        flags.push('Large value transactions');
+      }
+
+      const mockTrace: WalletTrace = {
+        address,
+        balance: `${(Math.random() * 50).toFixed(6)} ETH`,
+        totalTransactions: transactions.length + Math.floor(Math.random() * 100),
+        riskScore: parseFloat(avgRiskScore.toFixed(2)),
+        riskLevel,
+        transactions,
+        analysisDate: Date.now(),
+        flags
+      };
+
+      setCurrentTrace(mockTrace);
+    } finally {
+      setIsLoading(false);
     }
-    if (transactions.some(tx => tx.amount > 5)) {
-      flags.push('Large value transactions');
-    }
 
-    const mockTrace: WalletTrace = {
-      address,
-      balance: parseFloat((Math.random() * 50).toFixed(8)),
-      totalTransactions: transactions.length + Math.floor(Math.random() * 100),
-      riskScore: parseFloat(avgRiskScore.toFixed(2)),
-      riskLevel,
-      transactions,
-      analysisDate: Date.now(),
-      flags
+    // Establish WebSocket connection for real-time updates (always attempt, regardless of API success)
+    if (wsRef.current) {
+      wsRef.current.close();
+    }
+    wsRef.current = new WebSocket(`ws://localhost:8000/ws/track/${address}`);
+    wsRef.current.onopen = () => console.log('WebSocket connected for real-time updates');
+    wsRef.current.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.error) {
+          console.error('WebSocket error:', data.error);
+          return;
+        }
+
+        // Handle real-time updates
+        if (data.realTimeUpdate) {
+          console.log('Real-time update received:', data);
+          setCurrentTrace(prevTrace => {
+            if (!prevTrace) return null;
+            return {
+              ...prevTrace,
+              balance: data.balance,
+              totalTransactions: data.totalTransactions,
+              analysisDate: Date.now(),
+              // Keep other data from initial analysis
+            };
+          });
+        } else {
+          // Handle full data updates
+          setCurrentTrace({
+            address: data.address,
+            balance: data.balance,
+            totalTransactions: data.totalTransactions,
+            riskScore: data.riskScore,
+            riskLevel: data.riskLevel,
+            transactions: data.transactions || [],
+            analysisDate: Date.now(),
+            flags: data.riskFlags
+          });
+        }
+      } catch (e) {
+        console.error('Error parsing WebSocket message:', e);
+      }
     };
-
-    setCurrentTrace(mockTrace);
-    setIsLoading(false);
+    wsRef.current.onerror = (event) => console.error('WebSocket error:', event);
+    wsRef.current.onclose = () => console.log('WebSocket closed');
   };
 
   const clearTrace = () => {
     setCurrentTrace(null);
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
   };
 
   return (
@@ -120,10 +169,3 @@ export const TraceProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   );
 };
 
-export const useTrace = () => {
-  const context = useContext(TraceContext);
-  if (context === undefined) {
-    throw new Error('useTrace must be used within a TraceProvider');
-  }
-  return context;
-};

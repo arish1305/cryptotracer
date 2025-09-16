@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Sun, Moon, Shield, Home, Search, BarChart3, FileDown } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/useTheme';
 
 const Navigation: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
@@ -30,7 +30,7 @@ const Navigation: React.FC = () => {
                 CryptoTrail AI
               </span>
               <span className="text-xs text-gray-500 dark:text-gray-400">
-                Bitcoin Transaction Analyzer
+                Ethereum Transaction Analyzer
               </span>
             </div>
           </Link>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Search, AlertTriangle, CheckCircle, Clock, Download, ExternalLink, Copy } from 'lucide-react';
-import { useTrace } from '../context/TraceContext';
+import { Search, AlertTriangle, Clock, Download, ExternalLink, Copy } from 'lucide-react';
+import { useTrace } from '../context/useTrace';
 
 const WalletTrace: React.FC = () => {
   const [walletAddress, setWalletAddress] = useState('');
@@ -47,10 +47,10 @@ const WalletTrace: React.FC = () => {
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            Bitcoin Wallet Tracer
+            Ethereum Wallet Tracer
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Enter a Bitcoin wallet address to analyze its transaction history, risk factors, and suspicious activities.
+            Enter an Ethereum wallet address to analyze its transaction history, risk factors, and suspicious activities.
           </p>
         </div>
 
@@ -59,14 +59,14 @@ const WalletTrace: React.FC = () => {
           <form onSubmit={handleSubmit} className="flex flex-col md:flex-row gap-4">
             <div className="flex-1">
               <label htmlFor="wallet-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Bitcoin Wallet Address
+                Ethereum Wallet Address
               </label>
               <input
                 id="wallet-address"
                 type="text"
                 value={walletAddress}
                 onChange={(e) => setWalletAddress(e.target.value)}
-                placeholder="Enter Bitcoin address (e.g., 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa)"
+                placeholder="Enter Ethereum address (e.g., 0x742d35Cc6634C0532925a3b844Bc454e4438f44e)"
                 className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-200"
                 disabled={isLoading}
               />
@@ -113,13 +113,21 @@ const WalletTrace: React.FC = () => {
                 <div className="bg-gray-50 dark:bg-gray-700 p-6 rounded-lg">
                   <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Balance</div>
                   <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {currentTrace.balance} BTC
+                    {currentTrace.balance}
                   </div>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-700 p-6 rounded-lg">
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Total Transactions</div>
+                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-2 flex items-center">
+                    Total Transactions
+                    <div className="ml-2 w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Real-time updates active"></div>
+                  </div>
                   <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                    {currentTrace.totalTransactions.toLocaleString()}
+                    {typeof currentTrace.totalTransactions === 'string'
+                      ? currentTrace.totalTransactions
+                      : currentTrace.totalTransactions.toLocaleString()}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    Last updated: {new Date(currentTrace.analysisDate).toLocaleTimeString()}
                   </div>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-700 p-6 rounded-lg">
@@ -193,7 +201,7 @@ const WalletTrace: React.FC = () => {
                       </div>
                       <div className="text-right">
                         <div className="font-semibold text-gray-900 dark:text-white">
-                          {tx.amount} BTC
+                          {tx.amount} ETH
                         </div>
                         <div className="text-sm text-gray-500">
                           {new Date(tx.timestamp).toLocaleDateString()}

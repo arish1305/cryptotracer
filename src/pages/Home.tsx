@@ -7,7 +7,7 @@ const Home: React.FC = () => {
     {
       icon: Search,
       title: 'Wallet Tracing',
-      description: 'Trace Bitcoin wallet addresses and analyze transaction patterns with advanced blockchain intelligence.',
+      description: 'Trace Ethereum wallet addresses and analyze transaction patterns with advanced blockchain intelligence.',
       color: 'text-blue-600 dark:text-blue-400'
     },
     {
@@ -25,7 +25,7 @@ const Home: React.FC = () => {
     {
       icon: AlertTriangle,
       title: 'Threat Detection',
-      description: 'Identify connections to mixers, dark web marketplaces, and other high-risk entities.',
+      description: 'Identify connections to mixers, dark web marketplaces, and other high-risk entities on Ethereum.',
       color: 'text-red-600 dark:text-red-400'
     },
     {
@@ -65,11 +65,11 @@ const Home: React.FC = () => {
               CryptoTrail AI
             </h1>
             <p className="text-xl md:text-2xl text-blue-100 mb-8 max-w-3xl mx-auto">
-              Advanced Bitcoin Transaction Analysis & Risk Assessment Platform
+              Advanced Ethereum Transaction Analysis & Risk Assessment Platform
             </p>
             <p className="text-lg text-blue-200 mb-12 max-w-2xl mx-auto">
-              Powered by artificial intelligence to trace suspicious activities, analyze transaction patterns, 
-              and generate comprehensive risk assessments for Bitcoin wallets.
+              Powered by artificial intelligence to trace suspicious activities, analyze transaction patterns,
+              and generate comprehensive risk assessments for Ethereum wallets.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
@@ -114,11 +114,11 @@ const Home: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Comprehensive Bitcoin Analysis
+              Comprehensive Ethereum Analysis
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
-              Our advanced AI-powered platform provides the tools you need to investigate 
-              and analyze Bitcoin transactions with unprecedented accuracy and detail.
+              Our advanced AI-powered platform provides the tools you need to investigate
+              and analyze Ethereum transactions with unprecedented accuracy and detail.
             </p>
           </div>
 
@@ -147,8 +147,8 @@ const Home: React.FC = () => {
             Ready to Start Analyzing?
           </h2>
           <p className="text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
-            Join thousands of investigators, compliance officers, and security professionals 
-            using CryptoTrail AI to combat financial crime.
+            Join thousands of investigators, compliance officers, and security professionals
+            using CryptoTrail AI to combat financial crime on Ethereum.
           </p>
           <Link
             to="/trace"
