@@ -108,6 +108,11 @@ async def track_wallet(address: str):
                     transactions = tx_data["result"]
                     print(f"Found {len(transactions)} transactions")
 
+                    # Debug: Show first transaction details
+                    if transactions:
+                        first_tx = transactions[0]
+                        print(f"Sample transaction data: hash={first_tx.get('hash', 'N/A')[:10]}..., value={first_tx.get('value', 'N/A')}, from={first_tx.get('from', 'N/A')[:10]}..., to={first_tx.get('to', 'N/A')[:10]}..., timeStamp={first_tx.get('timeStamp', 'N/A')}")
+
                     # For total count, if we have exactly 100 transactions, there might be more
                     # We'll use the count from the first page as an estimate, but mark it as approximate
                     total_transactions = len(transactions)
@@ -192,7 +197,7 @@ async def track_wallet(address: str):
                     tx_risk_factors.append("Interaction with mixing services")
                     risk_score += 30
 
-                processed_transactions.append({
+                processed_tx = {
                     "hash": tx_hash,
                     "amount": f"{tx_value:.6f}",
                     "timestamp": tx_timestamp * 1000,  # Convert to milliseconds
@@ -200,7 +205,12 @@ async def track_wallet(address: str):
                     "to": tx_to,
                     "riskScore": min(100, len(tx_risk_factors) * 25),
                     "riskFactors": tx_risk_factors
-                })
+                }
+                processed_transactions.append(processed_tx)
+
+                # Debug: Show processed transaction data
+                if len(processed_transactions) <= 3:  # Show first 3 transactions
+                    print(f"Processed TX {len(processed_transactions)}: hash={tx_hash[:10]}..., amount={tx_value:.6f} ETH, from={tx_from[:10]}..., to={tx_to[:10]}..., riskScore={processed_tx['riskScore']}")
             except (ValueError, KeyError, TypeError) as e:
                 print(f"Warning: Failed to process transaction: {str(e)}. Skipping transaction.")
                 continue
@@ -310,9 +320,9 @@ async def websocket_track(websocket: WebSocket, address: str):
                         fresh_balance = "0.000000 ETH"
 
                     try:
-                        # Get fresh transaction count efficiently (same as main API)
+                        # Get fresh transaction count and latest transactions efficiently (same as main API)
                         tx_response = requests.get(
-                            f"{ETHERSCAN_BASE_URL}?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&page=1&offset=100&sort=desc&apikey={ETHERSCAN_API_KEY}",
+                            f"{ETHERSCAN_BASE_URL}?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&page=1&offset=50&sort=desc&apikey={ETHERSCAN_API_KEY}",
                             timeout=10
                         )
                         tx_response.raise_for_status()
@@ -323,10 +333,10 @@ async def websocket_track(websocket: WebSocket, address: str):
                             fresh_total_transactions = len(transactions)
 
                             # If we got the maximum, try to get a better estimate with a second page
-                            if len(transactions) == 100:
+                            if len(transactions) == 50:
                                 try:
                                     tx_response2 = requests.get(
-                                        f"{ETHERSCAN_BASE_URL}?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&page=2&offset=100&sort=desc&apikey={ETHERSCAN_API_KEY}",
+                                        f"{ETHERSCAN_BASE_URL}?module=account&action=txlist&address={address}&startblock=0&endblock=99999999&page=2&offset=50&sort=desc&apikey={ETHERSCAN_API_KEY}",
                                         timeout=10
                                     )
                                     tx_response2.raise_for_status()
@@ -337,7 +347,7 @@ async def websocket_track(websocket: WebSocket, address: str):
                                         fresh_total_transactions += len(page2_transactions)
 
                                         # If second page is also full, estimate based on pattern
-                                        if len(page2_transactions) == 100:
+                                        if len(page2_transactions) == 50:
                                             fresh_total_transactions = "~200+"  # Indicate it's an estimate
                                     else:
                                         fresh_total_transactions = len(transactions)
@@ -348,9 +358,76 @@ async def websocket_track(websocket: WebSocket, address: str):
                                 fresh_total_transactions = len(transactions)
                         else:
                             fresh_total_transactions = 0
+                            transactions = []
                     except (requests.RequestException, ValueError, KeyError) as e:
                         print(f"Warning: Failed to fetch fresh transaction count: {str(e)}")
                         fresh_total_transactions = 0
+                        transactions = []
+
+                # Process latest transactions for real-time update (prioritize ETH transfers)
+                processed_transactions = []
+                eth_transactions = []
+
+                if transactions:
+                    # First, collect transactions that actually transfer ETH (value > 0)
+                    for tx in transactions:
+                        try:
+                            tx_value = int(tx.get("value", "0")) / 10**18
+                            if tx_value > 0:  # Only include actual ETH transfers
+                                eth_transactions.append((tx, tx_value))
+                        except (ValueError, KeyError, TypeError):
+                            continue
+
+                    # If we have ETH transactions, use those; otherwise use recent transactions
+                    # For debugging, let's include both ETH transfers and contract calls
+                    transactions_to_process = (eth_transactions + transactions[:10])[:15] if eth_transactions else transactions[:15]
+
+                    for tx_data in transactions_to_process:
+                        if isinstance(tx_data, tuple):  # ETH transaction with pre-calculated value
+                            tx, tx_value = tx_data
+                        else:  # Regular transaction
+                            tx = tx_data
+                            tx_value = int(tx.get("value", "0")) / 10**18
+
+                        try:
+                            tx_hash = tx.get("hash", f"0x{os.urandom(32).hex()}")
+                            tx_timestamp = int(tx.get("timeStamp", str(int(datetime.now().timestamp()))))
+                            tx_from = tx.get("from", f"0x{os.urandom(20).hex()}")
+                            tx_to = tx.get("to", f"0x{os.urandom(20).hex()}")
+
+                            # Simple risk analysis
+                            tx_risk_factors = []
+
+                            # Check for large value transactions
+                            if tx_value > 10:  # More than 10 ETH
+                                tx_risk_factors.append("Large value transaction")
+
+                            # Check for interaction with known mixing services (simplified)
+                            known_mixers = [
+                                "0x72b6dc1003e154ac71c76df388f3a212dd8f01a3e",  # Tornado Cash
+                                "0x905b63fff465b9ffbf41dea908ceb12478ec7601b",  # Another mixer
+                                "0x47ce0c6ed5b0ce3d3a51fdb1c52dc66a7c3c2936",  # Known mixer
+                            ]
+                            if tx_to.lower() in [m.lower() for m in known_mixers]:
+                                tx_risk_factors.append("Interaction with mixing services")
+
+                            processed_tx = {
+                                "hash": tx_hash,
+                                "amount": f"{tx_value:.6f}",
+                                "timestamp": tx_timestamp * 1000,  # Convert to milliseconds
+                                "from": tx_from,
+                                "to": tx_to,
+                                "riskScore": min(100, len(tx_risk_factors) * 25),
+                                "riskFactors": tx_risk_factors
+                            }
+                            processed_transactions.append(processed_tx)
+
+                            # Debug: Show real-time processed transaction data
+                            if len(processed_transactions) <= 2:  # Show first 2 real-time transactions
+                                print(f"Real-time TX {len(processed_transactions)}: hash={tx_hash[:10]}..., amount={tx_value:.6f} ETH, from={tx_from[:10]}..., to={tx_to[:10]}..., riskScore={processed_tx['riskScore']}")
+                        except (ValueError, KeyError, TypeError) as e:
+                            print(f"Warning: Failed to process transaction in real-time update: {str(e)}. Skipping transaction.")
+                            continue
 
                 # Send real-time update
                 real_time_data = {
@@ -360,11 +437,15 @@ async def websocket_track(websocket: WebSocket, address: str):
                     "riskScore": 0,  # Could be recalculated if needed
                     "riskLevel": "Low",
                     "riskFlags": [],
-                    "transactions": [],  # Could include latest transactions if needed
+                    "transactions": processed_transactions,  # Include latest transactions
                     "realTimeUpdate": True,
                     "timestamp": int(datetime.now().timestamp() * 1000)
                 }
                 print(f"Real-time update for {address}: {fresh_total_transactions} transactions, balance: {fresh_balance}")
+                if processed_transactions:
+                    print(f"Sending {len(processed_transactions)} processed transactions:")
+                    for i, tx in enumerate(processed_transactions[:3]):  # Show first 3
+                        print(f"  TX {i+1}: hash={tx['hash'][:10]}..., amount={tx['amount']}, from={tx['from'][:10]}..., to={tx['to'][:10]}...")
                 await websocket.send_json(real_time_data)
             except Exception as e:
                 await websocket.send_json({"error": f"Failed to fetch update: {str(e)}"})

@@ -125,10 +125,30 @@ export const TraceProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           console.log('Real-time update received:', data);
           setCurrentTrace(prevTrace => {
             if (!prevTrace) return null;
+
+            // Merge new transactions with existing ones, keeping the most recent
+            let updatedTransactions = [...prevTrace.transactions];
+            if (data.transactions && data.transactions.length > 0) {
+              // Create a map of existing transactions by hash to avoid duplicates
+              const existingTxMap = new Map(prevTrace.transactions.map(tx => [tx.hash, tx]));
+
+              // Add new transactions, avoiding duplicates
+              data.transactions.forEach((newTx: Transaction) => {
+                if (!existingTxMap.has(newTx.hash)) {
+                  updatedTransactions.push(newTx);
+                }
+              });
+
+              // Sort by timestamp (most recent first) and keep only the latest 20
+              updatedTransactions.sort((a, b) => b.timestamp - a.timestamp);
+              updatedTransactions = updatedTransactions.slice(0, 20);
+            }
+
             return {
               ...prevTrace,
               balance: data.balance,
               totalTransactions: data.totalTransactions,
+              transactions: updatedTransactions,
               analysisDate: Date.now(),
               // Keep other data from initial analysis
             };

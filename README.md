@@ -1,4 +1,4 @@
-# CryptoTrail AI - Ethereum Wallet Tracker
+# CryptoTracer - Ethereum Wallet Tracker
 
 Advanced Ethereum Transaction Analysis & Risk Assessment Platform powered by artificial intelligence to trace suspicious activities, analyze transaction patterns, and generate comprehensive risk assessments for Ethereum wallets.
 

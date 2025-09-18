@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
-import { Search, AlertTriangle, Clock, Download, ExternalLink, Copy } from 'lucide-react';
+import { Search, AlertTriangle, Clock, Download, ExternalLink, Copy, BarChart3, Network, Calendar } from 'lucide-react';
 import { useTrace } from '../context/useTrace';
+import TransactionGraph from '../components/TransactionGraph';
+import RiskHeatmap from '../components/RiskHeatmap';
+import NetworkAnalysis from '../components/NetworkAnalysis';
+import TimelineView from '../components/TimelineView';
 
 const WalletTrace: React.FC = () => {
   const [walletAddress, setWalletAddress] = useState('');
+  const [activeTab, setActiveTab] = useState<'overview' | 'graphs' | 'heatmap' | 'network' | 'timeline'>('overview');
   const { currentTrace, isLoading, traceWallet } = useTrace();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -96,6 +101,72 @@ const WalletTrace: React.FC = () => {
         {/* Results */}
         {currentTrace && (
           <div className="space-y-8">
+            {/* Visualization Tabs */}
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
+              <div className="flex flex-wrap gap-2 mb-6">
+                {[
+                  { key: 'overview', label: 'Overview', icon: AlertTriangle },
+                  { key: 'graphs', label: 'Transaction Graphs', icon: BarChart3 },
+                  { key: 'heatmap', label: 'Risk Heatmap', icon: AlertTriangle },
+                  { key: 'network', label: 'Network Analysis', icon: Network },
+                  { key: 'timeline', label: 'Timeline View', icon: Calendar }
+                ].map(({ key, label, icon: Icon }) => (
+                  <button
+                    key={key}
+                    onClick={() => setActiveTab(key as any)}
+                    className={`flex items-center px-4 py-2 rounded-lg font-medium transition-colors ${
+                      activeTab === key
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 mr-2" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tab Content */}
+              {activeTab === 'overview' && (
+                <div className="text-center py-8">
+                  <AlertTriangle className="h-12 w-12 mx-auto mb-4 text-blue-500" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                    Wallet Overview
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    Select a visualization tab above to explore detailed transaction analysis.
+                  </p>
+                </div>
+              )}
+
+              {activeTab === 'graphs' && (
+                <TransactionGraph
+                  transactions={currentTrace.transactions}
+                  walletAddress={currentTrace.address}
+                />
+              )}
+
+              {activeTab === 'heatmap' && (
+                <RiskHeatmap
+                  transactions={currentTrace.transactions}
+                  walletAddress={currentTrace.address}
+                />
+              )}
+
+              {activeTab === 'network' && (
+                <NetworkAnalysis
+                  transactions={currentTrace.transactions}
+                  walletAddress={currentTrace.address}
+                />
+              )}
+
+              {activeTab === 'timeline' && (
+                <TimelineView
+                  transactions={currentTrace.transactions}
+                  walletAddress={currentTrace.address}
+                />
+              )}
+            </div>
             {/* Wallet Overview */}
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-8">
               <div className="flex items-center justify-between mb-6">
@@ -176,16 +247,40 @@ const WalletTrace: React.FC = () => {
             {/* Recent Transactions */}
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-8">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">
-                  Recent Transactions
-                </h3>
-                <button className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium">
-                  View All
-                </button>
+                <div className="flex items-center space-x-3">
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                    Recent Transactions
+                  </h3>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Real-time updates active"></div>
+                    <span className="text-sm text-gray-500 dark:text-gray-400">Live</span>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    Showing {Math.min(currentTrace.transactions.length, 15)} of {currentTrace.transactions.length} transactions
+                  </div>
+                  <button className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium">
+                    View All
+                  </button>
+                </div>
               </div>
               <div className="space-y-4">
-                {currentTrace.transactions.slice(0, 5).map((tx, index) => (
-                  <div key={index} className="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+                {currentTrace.transactions.slice(0, 15).map((tx, index) => {
+                  // Debug logging
+                  console.log('Transaction data:', {
+                    hash: tx.hash,
+                    amount: tx.amount,
+                    from: tx.from,
+                    to: tx.to,
+                    timestamp: tx.timestamp,
+                    riskScore: tx.riskScore
+                  });
+
+                  return (
+                    <div key={tx.hash} className={`border border-gray-200 dark:border-gray-700 rounded-lg p-6 transition-all duration-300 ${
+                      index === 0 ? 'ring-2 ring-blue-500 ring-opacity-50 bg-blue-50 dark:bg-blue-900/10' : ''
+                    }`}>
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center space-x-3">
                         <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-sm font-mono">
@@ -198,16 +293,89 @@ const WalletTrace: React.FC = () => {
                           <Copy className="h-4 w-4" />
                         </button>
                         <ExternalLink className="h-4 w-4 text-gray-400" />
+                        {index === 0 && (
+                          <span className="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 text-xs font-medium rounded-full">
+                            Latest
+                          </span>
+                        )}
                       </div>
                       <div className="text-right">
-                        <div className="font-semibold text-gray-900 dark:text-white">
-                          {tx.amount} ETH
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {new Date(tx.timestamp).toLocaleDateString()}
+                        <div className="flex flex-col items-end space-y-1">
+                          <div className="flex items-center space-x-2">
+                            <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                              tx.from.toLowerCase() === currentTrace.address.toLowerCase()
+                                ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                                : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                            }`}>
+                              {tx.from.toLowerCase() === currentTrace.address.toLowerCase() ? 'OUT' : 'IN'}
+                            </span>
+                            <div className="text-right">
+                              <div>
+                                <div className={`text-lg font-bold ${
+                                  parseFloat(tx.amount) > 0
+                                    ? 'text-gray-900 dark:text-white'
+                                    : 'text-gray-500 dark:text-gray-400'
+                                }`}>
+                                  {(() => {
+                                    const amount = parseFloat(tx.amount);
+                                    console.log('Displaying amount:', amount, 'from tx.amount:', tx.amount);
+                                    if (amount >= 1) return amount.toFixed(4);
+                                    if (amount >= 0.01) return amount.toFixed(6);
+                                    return amount.toFixed(8);
+                                  })()}
+                                </div>
+                                <div className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                                  ETH
+                                </div>
+                                {parseFloat(tx.amount) === 0 && (
+                                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Contract Call
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {new Date(tx.timestamp).toLocaleString()}
+                          </div>
                         </div>
                       </div>
                     </div>
+
+                    {/* Transaction Details */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      <div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">From</div>
+                        <div className="flex items-center space-x-2">
+                          <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-xs font-mono flex-1">
+                            {shortenHash(tx.from)}
+                          </code>
+                          <button
+                            onClick={() => copyToClipboard(tx.from)}
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                            title="Copy from address"
+                          >
+                            <Copy className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">To</div>
+                        <div className="flex items-center space-x-2">
+                          <code className="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-xs font-mono flex-1">
+                            {shortenHash(tx.to)}
+                          </code>
+                          <button
+                            onClick={() => copyToClipboard(tx.to)}
+                            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                            title="Copy to address"
+                          >
+                            <Copy className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <div className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -216,23 +384,29 @@ const WalletTrace: React.FC = () => {
                           tx.riskScore < 75 ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' :
                           'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
                         }`}>
-                          Risk: {tx.riskScore}
+                          Risk Score: {tx.riskScore}/100
                         </div>
                         {tx.riskFactors.length > 0 && (
                           <div className="text-xs text-gray-500">
-                            +{tx.riskFactors.length} factors
+                            {tx.riskFactors.length} risk factor{tx.riskFactors.length !== 1 ? 's' : ''}
                           </div>
                         )}
                       </div>
-                      <Clock className="h-4 w-4 text-gray-400" />
+                      <div className="flex items-center space-x-2">
+                        <Clock className="h-4 w-4 text-gray-400" />
+                        <span className="text-xs text-gray-500">
+                          {Math.floor((Date.now() - tx.timestamp) / 1000 / 60)} minutes ago
+                        </span>
+                      </div>
                     </div>
                     {tx.riskFactors.length > 0 && (
                       <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                        <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Risk Factors:</div>
                         <div className="flex flex-wrap gap-2">
                           {tx.riskFactors.map((factor, factorIndex) => (
                             <span
                               key={factorIndex}
-                              className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-xs text-gray-700 dark:text-gray-300 rounded"
+                              className="px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400 text-xs rounded"
                             >
                               {factor}
                             </span>
@@ -240,8 +414,15 @@ const WalletTrace: React.FC = () => {
                         </div>
                       </div>
                     )}
+                    </div>
+                  );
+                })}
+                {currentTrace.transactions.length === 0 && (
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <Clock className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>No transactions found yet. Real-time updates will appear here as new transactions occur.</p>
                   </div>
-                ))}
+                )}
               </div>
             </div>
 

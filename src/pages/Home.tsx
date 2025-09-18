@@ -13,7 +13,7 @@ const Home: React.FC = () => {
     {
       icon: BarChart3,
       title: 'Risk Analytics',
-      description: 'AI-powered risk scoring system that identifies suspicious activities and potential threats.',
+      description: ' risk scoring system that identifies suspicious activities and potential threats.',
       color: 'text-green-600 dark:text-green-400'
     },
     {
@@ -62,13 +62,13 @@ const Home: React.FC = () => {
               </div>
             </div>
             <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
-              CryptoTrail AI
+              CryptoTracer
             </h1>
             <p className="text-xl md:text-2xl text-blue-100 mb-8 max-w-3xl mx-auto">
               Advanced Ethereum Transaction Analysis & Risk Assessment Platform
             </p>
             <p className="text-lg text-blue-200 mb-12 max-w-2xl mx-auto">
-              Powered by artificial intelligence to trace suspicious activities, analyze transaction patterns,
+             trace suspicious activities, analyze transaction patterns,
               and generate comprehensive risk assessments for Ethereum wallets.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -117,7 +117,7 @@ const Home: React.FC = () => {
               Comprehensive Ethereum Analysis
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto">
-              Our advanced AI-powered platform provides the tools you need to investigate
+              Our  platform provides the tools you need to investigate
               and analyze Ethereum transactions with unprecedented accuracy and detail.
             </p>
           </div>
@@ -148,7 +148,7 @@ const Home: React.FC = () => {
           </h2>
           <p className="text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
             Join thousands of investigators, compliance officers, and security professionals
-            using CryptoTrail AI to combat financial crime on Ethereum.
+            using CryptoTracer to combat financial crime on Ethereum.
           </p>
           <Link
             to="/trace"

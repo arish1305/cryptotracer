@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -15,11 +15,14 @@ import {
   AreaChart,
   Area
 } from 'recharts';
-import { TrendingUp, AlertTriangle, Shield, Target, Activity, DollarSign } from 'lucide-react';
+import { TrendingUp, AlertTriangle, Shield, Target, Activity, DollarSign, BarChart3, Map } from 'lucide-react';
 import { useTrace } from '../context/useTrace';
+import TransactionGraph from '../components/TransactionGraph';
+import RiskHeatmap from '../components/RiskHeatmap';
 
 const RiskAnalytics: React.FC = () => {
   const { currentTrace } = useTrace();
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'graphs' | 'heatmap'>('dashboard');
 
   const riskDistributionData = [
     { name: 'Low Risk', value: 42, color: '#10B981' },
@@ -119,185 +122,252 @@ const RiskAnalytics: React.FC = () => {
           </p>
         </div>
 
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
-          {metrics.map((metric, index) => (
-            <div key={index} className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-2 rounded-lg bg-gray-50 dark:bg-gray-700`}>
-                  <metric.icon className={`h-5 w-5 ${metric.color}`} />
+        {/* Navigation Tabs */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 mb-8">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { key: 'dashboard', label: 'Dashboard', icon: Activity },
+              { key: 'graphs', label: 'Transaction Graphs', icon: BarChart3 },
+              { key: 'heatmap', label: 'Risk Heatmap', icon: Map }
+            ].map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                onClick={() => setActiveTab(key as any)}
+                className={`flex items-center px-4 py-2 rounded-lg font-medium transition-colors ${
+                  activeTab === key
+                    ? 'bg-red-600 text-white'
+                    : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                }`}
+              >
+                <Icon className="h-4 w-4 mr-2" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Tab Content */}
+        {activeTab === 'dashboard' && (
+          <div>
+            {/* Metrics Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
+              {metrics.map((metric, index) => (
+                <div key={index} className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className={`p-2 rounded-lg bg-gray-50 dark:bg-gray-700`}>
+                      <metric.icon className={`h-5 w-5 ${metric.color}`} />
+                    </div>
+                    <div className={`text-sm font-medium ${
+                      metric.trend === 'up' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                    }`}>
+                      {metric.change}
+                    </div>
+                  </div>
+                  <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+                    {metric.value}
+                  </div>
+                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                    {metric.title}
+                  </div>
                 </div>
-                <div className={`text-sm font-medium ${
-                  metric.trend === 'up' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-                }`}>
-                  {metric.change}
-                </div>
+              ))}
+            </div>
+
+            {/* Charts Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+              {/* Risk Distribution */}
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
+                  Risk Level Distribution
+                </h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={riskDistributionData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : 0}%`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {riskDistributionData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                {metric.value}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                {metric.title}
+
+              {/* Transaction Volume */}
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
+                  Transaction Volume Trends
+                </h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={transactionVolumeData}>
+                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                    <XAxis dataKey="month" className="text-gray-600 dark:text-gray-400" />
+                    <YAxis className="text-gray-600 dark:text-gray-400" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'rgb(31 41 55)',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: 'white'
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="volume"
+                      stackId="1"
+                      stroke="#3B82F6"
+                      fill="#3B82F6"
+                      fillOpacity={0.6}
+                      name="Total Volume (ETH)"
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="suspicious"
+                      stackId="2"
+                      stroke="#EF4444"
+                      fill="#EF4444"
+                      fillOpacity={0.8}
+                      name="Suspicious Volume (ETH)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
               </div>
             </div>
-          ))}
-        </div>
 
-        {/* Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          {/* Risk Distribution */}
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
-              Risk Level Distribution
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={riskDistributionData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${percent ? (percent * 100).toFixed(0) : 0}%`}
-                  outerRadius={100}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {riskDistributionData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Transaction Volume */}
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
-              Transaction Volume Trends
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={transactionVolumeData}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis dataKey="month" className="text-gray-600 dark:text-gray-400" />
-                <YAxis className="text-gray-600 dark:text-gray-400" />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'rgb(31 41 55)', 
-                    border: 'none', 
-                    borderRadius: '8px',
-                    color: 'white'
-                  }} 
-                />
-                <Area
-                  type="monotone"
-                  dataKey="volume"
-                  stackId="1"
-                  stroke="#3B82F6"
-                  fill="#3B82F6"
-                  fillOpacity={0.6}
-                  name="Total Volume (ETH)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="suspicious"
-                  stackId="2"
-                  stroke="#EF4444"
-                  fill="#EF4444"
-                  fillOpacity={0.8}
-                  name="Suspicious Volume (ETH)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Risk Factors Analysis */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
-              Risk Factors Analysis
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={riskFactorData} layout="horizontal">
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis type="number" className="text-gray-600 dark:text-gray-400" />
-                <YAxis dataKey="factor" type="category" width={100} className="text-gray-600 dark:text-gray-400" />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'rgb(31 41 55)', 
-                    border: 'none', 
-                    borderRadius: '8px',
-                    color: 'white'
-                  }} 
-                />
-                <Bar dataKey="count" fill="#F59E0B" name="Occurrences" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Weekly Risk Trends */}
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
-              Weekly Risk Score Trends
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={weeklyRiskData}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis dataKey="day" className="text-gray-600 dark:text-gray-400" />
-                <YAxis className="text-gray-600 dark:text-gray-400" />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: 'rgb(31 41 55)', 
-                    border: 'none', 
-                    borderRadius: '8px',
-                    color: 'white'
-                  }} 
-                />
-                <Line
-                  type="monotone"
-                  dataKey="risk"
-                  stroke="#EF4444"
-                  strokeWidth={3}
-                  dot={{ fill: '#EF4444', strokeWidth: 2, r: 6 }}
-                  name="Risk Score"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Current Analysis Results */}
-        {currentTrace && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
-              Current Wallet Analysis
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center p-6 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mb-2">
-                  {currentTrace.riskScore}
-                </div>
-                <div className="text-gray-600 dark:text-gray-400">Risk Score</div>
+            {/* Risk Factors Analysis */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
+                  Risk Factors Analysis
+                </h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={riskFactorData} layout="horizontal">
+                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                    <XAxis type="number" className="text-gray-600 dark:text-gray-400" />
+                    <YAxis dataKey="factor" type="category" width={100} className="text-gray-600 dark:text-gray-400" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'rgb(31 41 55)',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: 'white'
+                      }}
+                    />
+                    <Bar dataKey="count" fill="#F59E0B" name="Occurrences" />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-              <div className="text-center p-6 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className={`text-3xl font-bold mb-2 ${
-                  currentTrace.riskLevel === 'Low' ? 'text-green-600 dark:text-green-400' :
-                  currentTrace.riskLevel === 'Medium' ? 'text-yellow-600 dark:text-yellow-400' :
-                  currentTrace.riskLevel === 'High' ? 'text-orange-600 dark:text-orange-400' :
-                  'text-red-600 dark:text-red-400'
-                }`}>
-                  {currentTrace.riskLevel}
-                </div>
-                <div className="text-gray-600 dark:text-gray-400">Risk Level</div>
-              </div>
-              <div className="text-center p-6 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className="text-3xl font-bold text-purple-600 dark:text-purple-400 mb-2">
-                  {currentTrace.transactions.length}
-                </div>
-                <div className="text-gray-600 dark:text-gray-400">Analyzed Transactions</div>
+
+              {/* Weekly Risk Trends */}
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
+                  Weekly Risk Score Trends
+                </h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={weeklyRiskData}>
+                    <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                    <XAxis dataKey="day" className="text-gray-600 dark:text-gray-400" />
+                    <YAxis className="text-gray-600 dark:text-gray-400" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'rgb(31 41 55)',
+                        border: 'none',
+                        borderRadius: '8px',
+                        color: 'white'
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="risk"
+                      stroke="#EF4444"
+                      strokeWidth={3}
+                      dot={{ fill: '#EF4444', strokeWidth: 2, r: 6 }}
+                      name="Risk Score"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
             </div>
+
+            {/* Current Analysis Results */}
+            {currentTrace && (
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
+                  Current Wallet Analysis
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="text-center p-6 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mb-2">
+                      {currentTrace.riskScore}
+                    </div>
+                    <div className="text-gray-600 dark:text-gray-400">Risk Score</div>
+                  </div>
+                  <div className="text-center p-6 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <div className={`text-3xl font-bold mb-2 ${
+                      currentTrace.riskLevel === 'Low' ? 'text-green-600 dark:text-green-400' :
+                      currentTrace.riskLevel === 'Medium' ? 'text-yellow-600 dark:text-yellow-400' :
+                      currentTrace.riskLevel === 'High' ? 'text-orange-600 dark:text-orange-400' :
+                      'text-red-600 dark:text-red-400'
+                    }`}>
+                      {currentTrace.riskLevel}
+                    </div>
+                    <div className="text-gray-600 dark:text-gray-400">Risk Level</div>
+                  </div>
+                  <div className="text-center p-6 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                    <div className="text-3xl font-bold text-purple-600 dark:text-purple-400 mb-2">
+                      {currentTrace.transactions.length}
+                    </div>
+                    <div className="text-gray-600 dark:text-gray-400">Analyzed Transactions</div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'graphs' && currentTrace && (
+          <TransactionGraph
+            transactions={currentTrace.transactions}
+            walletAddress={currentTrace.address}
+          />
+        )}
+
+        {activeTab === 'graphs' && !currentTrace && (
+          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm text-center">
+            <BarChart3 className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              No Transaction Data
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400">
+              Please trace a wallet first to view transaction graphs.
+            </p>
+          </div>
+        )}
+
+        {activeTab === 'heatmap' && currentTrace && (
+          <RiskHeatmap
+            transactions={currentTrace.transactions}
+            walletAddress={currentTrace.address}
+          />
+        )}
+
+        {activeTab === 'heatmap' && !currentTrace && (
+          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm text-center">
+            <Map className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              No Transaction Data
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400">
+              Please trace a wallet first to view risk heatmap.
+            </p>
           </div>
         )}
       </div>
